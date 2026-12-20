@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16:9 全班投影展示｜《從理解疾病，到理解一個人》</title>
+  <link rel="stylesheet" href="design-system.css">
+</head>
+<body>
+  <div class="presentation-screen">
+    <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+      <div id="proj-header-meta" class="presentation-sub">載入中…</div>
+      <div style="display: flex; gap: 0.75rem;">
+        <button id="btn-toggle-view" class="btn btn--mint" type="button">查看個人探索</button>
+        <a href="teacher.html" class="btn btn--outline">返回教師後台</a>
+      </div>
+    </header>
+
+    <!-- 畫面 A：小組報告（分頁呈現，標題 >= 34pt，內容 >= 28pt） -->
+    <section id="proj-report" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="surface-panel" style="flex: 1; padding: 2.5rem 3rem; display: flex; flex-direction: column; justify-content: center;">
+        <div id="slide-label" class="presentation-sub" style="margin-bottom: 0.75rem;"></div>
+        <h1 id="slide-title" class="presentation-title"></h1>
+        <div id="slide-body" class="presentation-body"></div>
+      </div>
+
+      <footer style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem;">
+        <button id="btn-prev-slide" class="btn btn--outline" type="button">上一頁</button>
+        <div id="slide-indicator" class="presentation-sub"></div>
+        <button id="btn-next-slide" class="btn btn--primary" type="button">下一頁</button>
+      </footer>
+    </section>
+
+    <!-- 畫面 B：該組個人探索便利貼白板（只顯示組員名稱與主題，點開看 200 字摘要） -->
+    <section id="proj-board" class="hidden" style="flex: 1; display: flex; flex-direction: column;">
+      <div id="proj-board-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; flex: 1; align-content: start;"></div>
+    </section>
+  </div>
+
+  <!-- 投影用大字體小卡展開閱讀視窗 -->
+  <div id="proj-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width: 900px; padding: 2.5rem 3rem;">
+      <div id="proj-modal-author" class="presentation-sub" style="margin-bottom: 0.5rem;"></div>
+      <h2 id="proj-modal-topic" class="presentation-title" style="margin-bottom: 1.25rem;"></h2>
+      <div id="proj-modal-summary" class="presentation-body" style="margin-bottom: 2rem;"></div>
+      <button id="btn-close-proj-modal" class="btn btn--primary btn--full" type="button">關閉</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      var TOKEN_KEY = 'stroke_care_teacher_token_v1';
+      var params = new URLSearchParams(window.location.search);
+      var groupId = params.get('groupId') || '';
+      var slides = [];
+      var currentSlideIdx = 0;
+      var viewingBoard = false;
+      var groupData = null;
+
+      function $(id) { return document.getElementById(id); }
+
+      function splitLongText(text, maxChars) {
+        var str = String(text || '').trim();
+        if (!str) return ['（尚未填寫）'];
+        var chunks = [];
+        var arr = Array.from(str);
+        for (var i = 0; i < arr.length; i += maxChars) {
+          chunks.push(arr.slice(i, i + maxChars).join(''));
+        }
+        return chunks;
+      }
+
+      function buildSlides(g) {
+        var list = [];
+        var res = g.groupResult;
+        var presenterName = (g.presenter && g.presenter.displayName) || '尚未抽選';
+
+        list.push({
+          label: '小組共同主題｜' + g.perspective,
+          title: (res && res.topic) || '（尚未提交小組共同主題）',
+          body: '案例影片：' + g.videoTitle + '\n報告者：' + presenterName
+        });
+
+        splitLongText(res && res.finding, 140).forEach(function (chunk, idx, arr) {
+          list.push({
+            label: '關鍵發現' + (arr.length > 1 ? '（' + (idx + 1) + '/' + arr.length + '）' : ''),
+            title: '對影片情境的新理解',
+            body: chunk
+          });
+        });
+
+        splitLongText(res && res.action, 140).forEach(function (chunk, idx, arr) {
+          list.push({
+            label: '具體照護行動' + (arr.length > 1 ? '（' + (idx + 1) + '/' + arr.length + '）' : ''),
+            title: '臨床現場先確認什麼、怎麼做與為什麼',
+            body: chunk
+          });
+        });
+
+        return list;
+      }
+
+      function renderSlide() {
+        var s = slides[currentSlideIdx];
+        if (!s) return;
+        $('slide-label').textContent = s.label;
+        $('slide-title').textContent = s.title;
+        $('slide-body').textContent = s.body;
+        $('slide-indicator').textContent = '第 ' + (currentSlideIdx + 1) + ' / ' + slides.length + ' 頁';
+        $('btn-prev-slide').disabled = currentSlideIdx === 0;
+        $('btn-next-slide').disabled = currentSlideIdx === slides.length - 1;
+      }
+
+      function renderBoardCards(g) {
+        var grid = $('proj-board-grid');
+        grid.innerHTML = '';
+        var colors = ['', 'sticky-note--pink', 'sticky-note--mint', 'sticky-note--lavender'];
+        var submitted = (g.members || []).filter(function (m) { return m.submitted; });
+
+        if (!submitted.length) {
+          grid.innerHTML = '<div class="surface-panel"><p class="presentation-body">目前尚無組員提交個人探索成果。</p></div>';
+          return;
+        }
+
+        submitted.forEach(function (m, idx) {
+          var card = document.createElement('div');
+          card.className = 'sticky-note ' + colors[idx % colors.length];
+          card.style.cursor = 'pointer';
+          card.style.padding = '1.75rem';
+          card.innerHTML =
+            '<div class="presentation-sub" style="margin-bottom:0.5rem;">' + m.displayName + '</div>' +
+            '<div style="font-size:34px; font-weight:700; line-height:1.35;">' + m.topic + '</div>';
+          card.addEventListener('click', function () {
+            $('proj-modal-author').textContent = m.displayName + ' 的個人探索';
+            $('proj-modal-topic').textContent = m.topic;
+            $('proj-modal-summary').textContent = m.summary;
+            $('proj-modal').classList.remove('hidden');
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function toggleView() {
+        viewingBoard = !viewingBoard;
+        $('proj-report').classList.toggle('hidden', viewingBoard);
+        $('proj-board').classList.toggle('hidden', !viewingBoard);
+        $('btn-toggle-view').textContent = viewingBoard ? '返回小組報告' : '查看個人探索';
+      }
+
+      async function init() {
+        var token = sessionStorage.getItem(TOKEN_KEY) || '';
+        if (!token) {
+          window.location.href = 'teacher.html';
+          return;
+        }
+        try {
+          var data = await ApiClient.post('teacherGetOverview', { teacherToken: token });
+          groupData = (data.groups || []).filter(function (g) { return g.groupId === groupId; })[0] || (data.groups || [])[0];
+          if (!groupData) {
+            $('proj-header-meta').textContent = '找不到小組資料';
+            return;
+          }
+          $('proj-header-meta').textContent = '加入碼 ' + groupData.joinCode + '｜' + groupData.videoTitle + '｜' + groupData.perspective;
+          slides = buildSlides(groupData);
+          renderSlide();
+          renderBoardCards(groupData);
+        } catch (err) {
+          $('proj-header-meta').textContent = '載入失敗：' + (err.message || err);
+        }
+      }
+
+      $('btn-prev-slide').addEventListener('click', function () {
+        if (currentSlideIdx > 0) { currentSlideIdx -= 1; renderSlide(); }
+      });
+      $('btn-next-slide').addEventListener('click', function () {
+        if (currentSlideIdx < slides.length - 1) { currentSlideIdx += 1; renderSlide(); }
+      });
+      $('btn-toggle-view').addEventListener('click', toggleView);
+      $('btn-close-proj-modal').addEventListener('click', function () { $('proj-modal').classList.add('hidden'); });
+      $('proj-modal').addEventListener('click', function (e) {
+        if (e.target === $('proj-modal')) $('proj-modal').classList.add('hidden');
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,257 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>《從理解疾病，到理解一個人》</title>
+  <link rel="stylesheet" href="design-system.css">
+</head>
+<body>
+  <main class="page-container">
+    <header style="margin-bottom: 1.5rem;">
+      <h1 id="course-title">《從理解疾病，到理解一個人》</h1>
+      <p class="text-secondary">腦中風照護探究與同理實踐</p>
+    </header>
+
+    <div id="announcement-box" class="notice notice--warning hidden"></div>
+
+    <!-- 載入中 -->
+    <section id="view-loading" class="surface-panel">
+      <p style="margin-bottom: 0;">正在載入課程資訊，請稍候…</p>
+    </section>
+
+    <!-- 畫面 1：首頁入口 -->
+    <section id="view-entry" class="surface-panel hidden">
+      <h2>請選擇你的角色開始</h2>
+      <p class="text-secondary">
+        每組請由一位組長先建立小組並取得 6 位數加入碼，其他組員再輸入加入碼加入同一組。
+      </p>
+      <div id="entry-notice" class="notice hidden"></div>
+      <div class="stack-md" style="margin-top: 1.5rem;">
+        <button id="btn-go-create" class="btn btn--primary btn--full" type="button">我是組長，建立小組</button>
+        <button id="btn-go-join" class="btn btn--mint btn--full" type="button">我是組員，輸入加入碼</button>
+      </div>
+      <p style="text-align: center; margin-top: 1.5rem; margin-bottom: 0;">
+        <a href="teacher.html" class="text-secondary" style="font-size: 0.9375rem;">教師管理入口</a>
+      </p>
+    </section>
+
+    <!-- 畫面 2：組長建立小組 -->
+    <section id="view-create" class="surface-panel hidden">
+      <h2>建立小組</h2>
+      <p class="text-secondary">建立後會自動產生 6 位數加入碼與本組案例影片，組長也需完成自己的個人探索。</p>
+      <div id="create-notice" class="notice hidden"></div>
+      <form id="form-create">
+        <div class="form-group">
+          <label class="form-label" for="create-name">你的姓名或暱稱</label>
+          <input id="create-name" class="form-input" type="text" maxlength="20" placeholder="例如：小晴" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="create-code">學號或備註（選填）</label>
+          <input id="create-code" class="form-input" type="text" maxlength="20" placeholder="老師有指定時再填寫">
+        </div>
+        <div class="stack-sm">
+          <button id="btn-submit-create" class="btn btn--primary btn--full" type="submit">建立小組並取得加入碼</button>
+          <button id="btn-back-from-create" class="btn btn--outline btn--full" type="button">返回上一頁</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 畫面 3：組員加入小組 -->
+    <section id="view-join" class="surface-panel hidden">
+      <h2>加入小組</h2>
+      <p class="text-secondary">請向組長詢問 6 位數加入碼，並填寫你的名稱。</p>
+      <div id="join-notice" class="notice hidden"></div>
+      <form id="form-join">
+        <div class="form-group">
+          <label class="form-label" for="join-group-code">6 位數小組加入碼</label>
+          <input id="join-group-code" class="form-input" type="tel" inputmode="numeric" maxlength="6" placeholder="例如：482910" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="join-name">你的姓名或暱稱</label>
+          <input id="join-name" class="form-input" type="text" maxlength="20" placeholder="例如：阿明" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="join-code">學號或備註（選填）</label>
+          <input id="join-code" class="form-input" type="text" maxlength="20" placeholder="老師有指定時再填寫">
+        </div>
+        <div class="stack-sm">
+          <button id="btn-submit-join" class="btn btn--mint btn--full" type="submit">加入小組</button>
+          <button id="btn-back-from-join" class="btn btn--outline btn--full" type="button">返回上一頁</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 畫面 4：觀看案例影片 -->
+    <section id="view-video" class="hidden">
+      <div class="surface-panel surface-panel--soft-pink">
+        <p style="margin-bottom: 0.25rem;"><strong>你好，<span id="student-greeting"></span></strong></p>
+        <p style="margin-bottom: 0.75rem;">
+          小組加入碼：<strong id="display-join-code" style="font-size: 1.5rem; letter-spacing: 0.12em;"></strong>
+        </p>
+        <button id="btn-copy-join-code" class="btn btn--outline btn--full" type="button">複製 6 位數加入碼</button>
+      </div>
+      <div id="video-notice" class="notice hidden"></div>
+      <div class="surface-panel">
+        <h2 id="video-title">案例影片</h2>
+        <div id="student-video-player"></div>
+        <div style="margin-top: 1.5rem;">
+          <button id="btn-next-observe" class="btn btn--primary btn--full" type="button">我看完影片了，填寫個人觀察</button>
+        </div>
+      </div>
+      <div class="surface-panel">
+        <h3>目前已加入的組員</h3>
+        <ul id="member-list" style="padding-left: 1.25rem; margin-top: 0.5rem; margin-bottom: 1rem;"></ul>
+        <button id="btn-refresh-members" class="btn btn--outline btn--full" type="button">重新整理組員與影片</button>
+      </div>
+    </section>
+
+    <!-- 畫面 5：第一階段個人獨立觀察（無範例、無引導） -->
+    <section id="view-observe" class="surface-panel hidden">
+      <h2>個人獨立觀察</h2>
+      <div id="observe-notice" class="notice hidden"></div>
+      <form id="form-observe">
+        <div class="form-group">
+          <label class="form-label" for="obs-input">你觀察到了什麼？</label>
+          <textarea id="obs-input" class="form-textarea" placeholder="寫下你的觀察。" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="question-input">你想知道什麼？</label>
+          <textarea id="question-input" class="form-textarea" placeholder="寫下你的疑問。" required></textarea>
+        </div>
+        <div class="stack-sm">
+          <button id="btn-submit-obs" class="btn btn--primary btn--full" type="submit">繼續探索</button>
+          <button id="btn-back-to-video" class="btn btn--outline btn--full" type="button">回去再看一次影片</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 畫面 6：第一次 AI 分層探索提示詞 -->
+    <section id="view-ai-explore" class="surface-panel hidden">
+      <h2>與 AI 進行分層探索</h2>
+      <p>請把這段提示詞貼到你常用的 AI（ChatGPT 或 Gemini），開啟討論。</p>
+      <div id="explore-notice" class="notice hidden"></div>
+      <div id="explore-prompt-text" class="prompt-box"></div>
+      <div class="stack-md">
+        <button id="btn-copy-explore-prompt" class="btn btn--primary btn--full" type="button">複製提示詞</button>
+        <button id="btn-finish-ai" class="btn btn--mint btn--full" type="button">我已經跟 AI 探討完，準備整理</button>
+      </div>
+    </section>
+
+    <!-- 畫面 7：AI 彙整提示詞與提交 12/200 字成果 -->
+    <section id="view-summary" class="hidden">
+      <div class="surface-panel surface-panel--soft-lavender">
+        <h2>步驟一：請 AI 幫你整理探索成果</h2>
+        <p>請複製下方提示詞，貼回剛才與 AI 討論的同一個對話，請 AI 幫你整理探索成果。</p>
+        <div id="summary-prompt-text" class="prompt-box"></div>
+        <button id="btn-copy-summary-prompt" class="btn btn--lavender btn--full" type="button">複製 AI 彙整提示詞</button>
+      </div>
+
+      <div class="surface-panel">
+        <h2>我的探索成果</h2>
+        <p class="text-secondary">你可以貼上 AI 產生的內容，也可以自行修改成最符合你想法的文字。</p>
+        <div id="summary-notice" class="notice hidden"></div>
+        <form id="form-summary">
+          <div class="form-group">
+            <label class="form-label" for="exp-topic">主題（12 字以內）</label>
+            <input id="exp-topic" class="form-input" type="text" placeholder="請輸入 12 字以內的主題" required>
+            <div id="topic-counter" class="char-counter">0 / 12 字</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="exp-summary">探索摘要（200 字以內）</label>
+            <textarea id="exp-summary" class="form-textarea" placeholder="請貼上或輸入 200 字以內的探索摘要" required></textarea>
+            <div id="summary-counter" class="char-counter">0 / 200 字</div>
+          </div>
+          <div class="stack-sm">
+            <button id="btn-submit-summary" class="btn btn--primary btn--full" type="submit">提交探索成果</button>
+            <button id="btn-back-to-explore" class="btn btn--outline btn--full" type="button">返回第一次提示詞</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 畫面 8：小組便利貼白板與小組任務解鎖 -->
+    <section id="view-board" class="hidden">
+      <div class="surface-panel surface-panel--soft-mint">
+        <h2 style="margin-bottom: 0.5rem;">小組個人探索白板</h2>
+        <p id="board-progress-text" style="margin-bottom: 0.75rem;">正在同步小組成員進度…</p>
+        <div class="stack-sm">
+          <button id="btn-toggle-place-mode" class="btn btn--outline btn--full" type="button">
+            點選白板調整我的便利貼位置
+          </button>
+          <button id="btn-reveal-task" class="btn btn--primary btn--full hidden" type="button">
+            揭曉小組任務
+          </button>
+        </div>
+      </div>
+
+      <div id="board-notice" class="notice hidden"></div>
+
+      <div id="board-canvas" class="board-canvas"></div>
+      <p class="text-secondary" style="margin-top: 0.75rem; font-size: 0.9375rem;">
+        點選任何一張便利貼可展開閱讀完整探索摘要；你只能移動或修改自己的便利貼。
+      </p>
+
+      <div style="margin-top: 1rem;" class="stack-sm">
+        <button id="btn-edit-my-summary" class="btn btn--outline btn--full" type="button">修改我的探索成果</button>
+        <button id="btn-refresh-board" class="btn btn--outline btn--full" type="button">立即同步白板</button>
+      </div>
+    </section>
+
+    <!-- 畫面 9：小組討論視角與組長提交共同成果 -->
+    <section id="view-group-task" class="hidden">
+      <div class="surface-panel surface-panel--soft-lavender">
+        <p class="text-secondary" style="margin-bottom: 0.25rem;">本組指定討論視角</p>
+        <h2 id="task-perspective-title" style="margin-bottom: 0.5rem;"></h2>
+        <p id="task-perspective-guide" style="margin-bottom: 0;"></p>
+      </div>
+
+      <div class="surface-panel">
+        <h2>小組共同成果</h2>
+        <p id="task-role-hint" class="text-secondary"></p>
+        <div id="task-notice" class="notice hidden"></div>
+        <form id="form-group-result">
+          <div class="form-group">
+            <label class="form-label" for="grp-topic">1. 小組共同主題</label>
+            <input id="grp-topic" class="form-input" type="text" placeholder="一句能代表小組核心發現的主題" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="grp-finding">2. 關鍵發現</label>
+            <textarea id="grp-finding" class="form-textarea" placeholder="經過討論後，對影片情境有了什麼新的理解？" required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="grp-action">3. 具體照護行動</label>
+            <textarea id="grp-action" class="form-textarea" placeholder="在臨床現場會先確認什麼、打算怎麼做，以及為什麼？" required></textarea>
+          </div>
+          <div class="stack-sm">
+            <button id="btn-submit-group-result" class="btn btn--primary btn--full" type="submit">提交小組共同成果</button>
+            <button id="btn-back-to-board" class="btn btn--outline btn--full" type="button">返回小組便利貼白板</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <p id="switch-account-wrap" class="hidden" style="text-align: center; margin-top: 2rem;">
+      <button id="btn-switch-account" class="btn btn--outline" type="button" style="min-height: 40px; font-size: 0.875rem;">
+        切換身分或重新加入
+      </button>
+    </p>
+  </main>
+
+  <!-- 便利貼完整摘要閱讀視窗 -->
+  <div id="card-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <p id="modal-card-author" class="text-secondary" style="margin-bottom: 0.25rem;"></p>
+      <h2 id="modal-card-topic" style="margin-bottom: 1rem;"></h2>
+      <p id="modal-card-summary" style="white-space: pre-wrap; margin-bottom: 1.5rem;"></p>
+      <button id="btn-close-modal" class="btn btn--primary btn--full" type="button">關閉</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="youtube.js"></script>
+  <script src="student-app.js"></script>
+</body>
+</html>
+

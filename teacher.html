@@ -1,0 +1,213 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教師管理中心｜《從理解疾病，到理解一個人》</title>
+  <link rel="stylesheet" href="design-system.css">
+</head>
+<body>
+  <main class="page-container page-container--wide">
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+      <div>
+        <h1 style="margin-bottom: 0.25rem;">教師管理中心</h1>
+        <p class="text-secondary" style="margin-bottom: 0;">課堂即時監控、手動解鎖、報告者抽選與全班展示</p>
+      </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="index.html" class="btn btn--outline">返回學生首頁</a>
+        <button id="btn-export-json" class="btn btn--mint hidden" type="button">匯出學習成果</button>
+        <button id="btn-refresh" class="btn btn--primary hidden" type="button">重新整理進度</button>
+      </div>
+    </header>
+
+    <!-- 教師登入 -->
+    <section id="view-login" class="surface-panel" style="max-width: 480px;">
+      <h2>教師登入</h2>
+      <p class="text-secondary">
+        權限由 Google Apps Script 後端驗證。初次使用預設密碼為 <code>nursing2026</code>（可於 GAS 指令碼屬性 <code>TEACHER_PASSWORD</code> 修改）。
+      </p>
+      <div id="login-notice" class="notice hidden"></div>
+      <form id="form-login">
+        <div class="form-group">
+          <label class="form-label" for="teacher-pwd">管理密碼</label>
+          <input id="teacher-pwd" class="form-input" type="password" required>
+        </div>
+        <button id="btn-login" class="btn btn--primary btn--full" type="submit">登入管理介面</button>
+      </form>
+    </section>
+
+    <!-- 教師監控儀表板 -->
+    <section id="view-dashboard" class="hidden">
+      <div id="dash-notice" class="notice hidden"></div>
+      <div id="groups-container" class="stack-md"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      var TOKEN_KEY = 'stroke_care_teacher_token_v1';
+      var latestOverview = null;
+
+      function $(id) { return document.getElementById(id); }
+      function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+      function setToken(t) { sessionStorage.setItem(TOKEN_KEY, t); }
+
+      function showNotice(id, type, text) {
+        var el = $(id);
+        if (!text) { el.classList.add('hidden'); return; }
+        el.className = 'notice notice--' + type;
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      async function loadOverview() {
+        showNotice('dash-notice', '', '');
+        try {
+          var data = await ApiClient.post('teacherGetOverview', { teacherToken: getToken() });
+          latestOverview = data;
+          renderGroups(data.groups || []);
+          $('view-login').classList.add('hidden');
+          $('view-dashboard').classList.remove('hidden');
+          $('btn-refresh').classList.remove('hidden');
+          $('btn-export-json').classList.remove('hidden');
+        } catch (err) {
+          showNotice('login-notice', 'error', err.message || '請重新登入');
+          $('view-login').classList.remove('hidden');
+          $('view-dashboard').classList.add('hidden');
+        }
+      }
+
+      function renderGroups(groups) {
+        var container = $('groups-container');
+        container.innerHTML = '';
+        if (!groups.length) {
+          container.innerHTML = '<div class="surface-panel"><p style="margin:0;">目前尚未有任何小組建立。</p></div>';
+          return;
+        }
+
+        groups.forEach(function (g) {
+          var card = document.createElement('article');
+          card.className = 'surface-panel';
+
+          var unlockText = g.autoUnlocked
+            ? '全組已完成（已解鎖）'
+            : (g.manualUnlocked ? '教師已手動解鎖' : '等待個人探索完成');
+
+          var pendingHtml = g.pendingMembers.length
+            ? '<p class="notice notice--warning" style="margin-top:0.75rem;">尚未提交個人探索：' + escapeHtml(g.pendingMembers.join('、')) + '</p>'
+            : '<p class="notice notice--success" style="margin-top:0.75rem;">全員均已完成個人探索</p>';
+
+          var presenterHtml = g.presenter
+            ? '報告者：<strong>' + escapeHtml(g.presenter.displayName) + '</strong>' + (g.presenter.isOverride ? '（已更換：' + escapeHtml(g.presenter.reason) + '）' : '')
+            : '報告者：尚未抽選';
+
+          var resultHtml = g.groupResult
+            ? '<div class="surface-panel surface-panel--soft-mint" style="margin-top:1rem;"><strong>小組共同主題：</strong>' + escapeHtml(g.groupResult.topic) + '</div>'
+            : '<p class="text-secondary" style="margin-top:0.75rem;">尚未提交小組共同成果</p>';
+
+          card.innerHTML =
+            '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">' +
+              '<h3>加入碼：' + escapeHtml(g.joinCode) + '｜' + escapeHtml(g.videoTitle) + '</h3>' +
+              '<span class="text-secondary">討論視角：<strong>' + escapeHtml(g.perspective) + '</strong></span>' +
+            '</div>' +
+            '<p style="margin-bottom:0.5rem;">人數：' + g.totalMembers + ' 人｜個人探索進度：' + g.completedCount + ' / ' + g.totalMembers + '｜狀態：' + unlockText + '</p>' +
+            '<p style="margin-bottom:0.5rem;">' + presenterHtml + '</p>' +
+            pendingHtml +
+            resultHtml +
+            '<div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:1rem;">' +
+              '<a class="btn btn--primary" href="present.html?groupId=' + encodeURIComponent(g.groupId) + '">進入 16:9 全班投影</a>' +
+              '<button class="btn btn--lavender btn-draw" data-gid="' + escapeHtml(g.groupId) + '" data-has="' + (g.presenter ? '1' : '0') + '" type="button">' + (g.presenter ? '更換報告者' : '隨機抽選報告者') + '</button>' +
+              ((!g.autoUnlocked && !g.manualUnlocked)
+                ? '<button class="btn btn--outline btn-unlock" data-gid="' + escapeHtml(g.groupId) + '" type="button">手動解除討論鎖定</button>'
+                : '') +
+            '</div>';
+
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('.btn-unlock').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var gid = btn.getAttribute('data-gid');
+            var reason = window.prompt('請輸入手動解鎖原因（例如：組員設備異常）：', '課堂時間考量手動解鎖');
+            if (reason === null) return;
+            try {
+              await ApiClient.post('teacherManualUnlock', {
+                teacherToken: getToken(),
+                groupId: gid,
+                reason: reason
+              });
+              showNotice('dash-notice', 'success', '已手動解除該組討論鎖定（未完成學生的個人狀態維持不變）。');
+              loadOverview();
+            } catch (err) {
+              showNotice('dash-notice', 'error', err.message || '解鎖失敗');
+            }
+          });
+        });
+
+        container.querySelectorAll('.btn-draw').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var gid = btn.getAttribute('data-gid');
+            var isOverride = btn.getAttribute('data-has') === '1';
+            var reason = '';
+            if (isOverride) {
+              reason = window.prompt('請輸入更換報告者的原因：', '');
+              if (!reason) return;
+            }
+            try {
+              var res = await ApiClient.post('teacherDrawPresenter', {
+                teacherToken: getToken(),
+                groupId: gid,
+                isOverride: isOverride,
+                reason: reason
+              });
+              showNotice('dash-notice', 'success', '抽選結果：由「' + res.displayName + '」擔任報告者！');
+              loadOverview();
+            } catch (err) {
+              showNotice('dash-notice', 'error', err.message || '抽選失敗');
+            }
+          });
+        });
+      }
+
+      $('form-login').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        showNotice('login-notice', '', '');
+        $('btn-login').disabled = true;
+        try {
+          var res = await ApiClient.post('teacherLogin', { password: $('teacher-pwd').value });
+          setToken(res.teacherToken);
+          await loadOverview();
+        } catch (err) {
+          showNotice('login-notice', 'error', err.message || '登入失敗');
+        } finally {
+          $('btn-login').disabled = false;
+        }
+      });
+
+      $('btn-refresh').addEventListener('click', loadOverview);
+
+      $('btn-export-json').addEventListener('click', function () {
+        if (!latestOverview) return;
+        var blob = new Blob([JSON.stringify(latestOverview, null, 2)], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'stroke-care-results-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      if (getToken()) {
+        loadOverview();
+      }
+    })();
+  </script>
+</body>
+</html>
+

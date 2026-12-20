@@ -1,0 +1,479 @@
+/* ==========================================================================
+   《從理解疾病，到理解一個人》設計系統 (Design System)
+   風格：溫暖、清新、手機優先、充分留白、中圓體字體、自然紙張質感
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap');
+
+:root {
+  /* 核心色票：粉彩粉紅、奶油白、淡紫、柔和薄荷綠 */
+  --color-cream: #FFFBF5;
+  --color-cream-deep: #F7EFE5;
+  --color-pink-soft: #F9E3E8;
+  --color-pink-accent: #D97D93;
+  --color-pink-hover: #C6687F;
+  --color-lavender-soft: #EFEAF7;
+  --color-lavender-accent: #8A76B5;
+  --color-mint-soft: #E5F4EE;
+  --color-mint-accent: #529B82;
+
+  /* 文字與中性色 */
+  --color-text-primary: #3A3537;
+  --color-text-secondary: #686064;
+  --color-text-muted: #8E8589;
+  --color-border: #E8DFDC;
+  --color-surface: #FFFFFF;
+
+  /* 狀態色（柔和不刺眼） */
+  --color-success-bg: #E5F4EE;
+  --color-success-text: #2F6F59;
+  --color-warning-bg: #FEF4E2;
+  --color-warning-text: #8C5E1A;
+  --color-error-bg: #FCEAEA;
+  --color-error-text: #A63A46;
+
+  /* 便利貼紙張色票 */
+  --note-pink: #FDEEF2;
+  --note-mint: #EBF7F2;
+  --note-lavender: #F3EFFA;
+  --note-cream: #FFF8E7;
+
+  /* 字體：清楚、柔和的中圓體風格 */
+  --font-family-base: 'Zen Maru Gothic', 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+
+  /* 字級（手機優先，易讀為主） */
+  --text-sm: 0.9375rem;   /* 15px */
+  --text-base: 1.0625rem; /* 17px */
+  --text-lg: 1.25rem;     /* 20px */
+  --text-xl: 1.5rem;      /* 24px */
+  --text-2xl: 1.875rem;   /* 30px */
+
+  /* 16:9 投影模式字級規範（標題 >= 34pt ≈ 45px，主要內容 >= 28pt ≈ 37px） */
+  --proj-title: 48px;
+  --proj-body: 38px;
+  --proj-sub: 30px;
+
+  /* 間距與圓角 */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* 柔和陰影 */
+  --shadow-soft: 0 6px 20px rgba(74, 58, 64, 0.06);
+  --shadow-note: 0 4px 12px rgba(74, 58, 64, 0.08), 0 1px 3px rgba(74, 58, 64, 0.05);
+}
+
+/* 基礎重設 */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--text-base);
+  line-height: 1.75;
+  color: var(--color-text-primary);
+  background-color: var(--color-cream);
+  min-height: 100vh;
+}
+
+/* 版面容器：手機優先、充分留白 */
+.page-container {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2) var(--space-5);
+}
+
+.page-container--wide {
+  max-width: 1040px;
+}
+
+/* 標題層級 */
+h1, h2, h3 {
+  margin-top: 0;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-2);
+}
+
+h2 {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-2);
+}
+
+h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-1);
+}
+
+p {
+  margin-top: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* 區塊卡片（克制使用，保持呼吸感） */
+.surface-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-soft);
+  margin-bottom: var(--space-3);
+}
+
+.surface-panel--soft-pink {
+  background: var(--color-pink-soft);
+  border-color: transparent;
+}
+
+.surface-panel--soft-mint {
+  background: var(--color-mint-soft);
+  border-color: transparent;
+}
+
+.surface-panel--soft-lavender {
+  background: var(--color-lavender-soft);
+  border-color: transparent;
+}
+
+/* 大按鈕、操作直覺（手機觸控目標 >= 52px） */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn--full {
+  width: 100%;
+}
+
+.btn--primary {
+  background-color: var(--color-pink-accent);
+  color: #FFFFFF;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background-color: var(--color-pink-hover);
+}
+
+.btn--mint {
+  background-color: var(--color-mint-accent);
+  color: #FFFFFF;
+}
+
+.btn--mint:hover:not(:disabled) {
+  background-color: #42836D;
+}
+
+.btn--lavender {
+  background-color: var(--color-lavender-accent);
+  color: #FFFFFF;
+}
+
+.btn--lavender:hover:not(:disabled) {
+  background-color: #7460A0;
+}
+
+.btn--outline {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.btn--outline:hover:not(:disabled) {
+  border-color: var(--color-pink-accent);
+  color: var(--color-pink-accent);
+}
+
+/* 表單元件 */
+.form-group {
+  margin-bottom: var(--space-3);
+}
+
+.form-label {
+  display: block;
+  font-weight: 700;
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-1);
+  color: var(--color-text-primary);
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.875rem 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-pink-accent);
+}
+
+.form-textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+/* 狀態提示橫幅 */
+.notice {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.notice--success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.notice--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.notice--error {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+/* 16:9 響應式影片容器 */
+.video-frame-wrapper {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background-color: #2A2527;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+.video-frame-wrapper iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  text-align: center;
+  background-color: var(--color-cream-deep);
+  color: var(--color-text-primary);
+}
+
+/* 便利貼自然紙張質感（供第四階段白板使用） */
+.sticky-note {
+  background-color: var(--note-cream);
+  background-image: radial-gradient(rgba(74, 58, 64, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+  border: 1px solid rgba(74, 58, 64, 0.08);
+  border-radius: 6px 6px 18px 6px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow-note);
+  color: var(--color-text-primary);
+}
+
+.sticky-note--pink { background-color: var(--note-pink); }
+.sticky-note--mint { background-color: var(--note-mint); }
+.sticky-note--lavender { background-color: var(--note-lavender); }
+
+/* 輔助類別 */
+.text-secondary {
+  color: var(--color-text-secondary);
+}
+
+.stack-sm > * + * {
+  margin-top: var(--space-1);
+}
+
+.stack-md > * + * {
+  margin-top: var(--space-2);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   白板畫布、彈出視窗與提示詞框樣式（第三至第六階段）
+   ========================================================================== */
+
+.prompt-box {
+  background-color: var(--color-cream-deep);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: var(--space-2);
+}
+
+.char-counter {
+  display: flex;
+  justify-content: flex-end;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-top: 0.35rem;
+}
+
+.char-counter--over {
+  color: var(--color-error-text);
+  font-weight: 700;
+}
+
+/* 便利貼白板畫布 */
+.board-canvas {
+  position: relative;
+  width: 100%;
+  min-height: 420px;
+  background-color: #FAF6F0;
+  background-image: radial-gradient(rgba(74, 58, 64, 0.08) 1px, transparent 0);
+  background-size: 22px 22px;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.board-canvas--placing {
+  border-color: var(--color-pink-accent);
+  cursor: crosshair;
+}
+
+.board-card {
+  position: absolute;
+  width: 42%;
+  max-width: 190px;
+  min-width: 128px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.board-card:hover {
+  transform: translateY(-2px);
+}
+
+.board-card--mine {
+  border: 2px solid var(--color-pink-accent);
+}
+
+.board-card__name {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.board-card__topic {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+/* 閱讀視窗 Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(58, 53, 55, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  z-index: 1000;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  box-shadow: 0 16px 40px rgba(58, 53, 55, 0.18);
+}
+
+/* 16:9 投影展示模式專用 */
+.presentation-screen {
+  width: 100vw;
+  min-height: 100vh;
+  background: var(--color-cream);
+  display: flex;
+  flex-direction: column;
+  padding: 2.5rem 4rem;
+}
+
+.presentation-title {
+  font-size: var(--proj-title);
+  line-height: 1.3;
+  margin-bottom: 1.25rem;
+}
+
+.presentation-body {
+  font-size: var(--proj-body);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.presentation-sub {
+  font-size: var(--proj-sub);
+  color: var(--color-text-secondary);
+}
