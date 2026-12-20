@@ -49,8 +49,8 @@
       var latestOverview = null;
 
       function $(id) { return document.getElementById(id); }
-      function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
-      function setToken(t) { sessionStorage.setItem(TOKEN_KEY, t); }
+      function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+      function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
 
       function showNotice(id, type, text) {
         var el = $(id);

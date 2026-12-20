@@ -150,7 +150,7 @@
       }
 
       async function init() {
-        var token = sessionStorage.getItem(TOKEN_KEY) || '';
+        var token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
         if (!token) {
           window.location.href = 'teacher.html';
           return;
