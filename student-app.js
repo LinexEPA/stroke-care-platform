@@ -299,8 +299,8 @@
     var sc = $('summary-counter');
     tc.textContent = tLen + ' / 12 字' + (tLen > 12 ? '（請精簡 ' + (tLen - 12) + ' 字）' : '');
     tc.classList.toggle('char-counter--over', tLen > 12);
-    sc.textContent = sLen + ' / 200 字' + (sLen > 200 ? '（請精簡 ' + (sLen - 200) + ' 字）' : '');
-    sc.classList.toggle('char-counter--over', sLen > 200);
+    sc.textContent = sLen + ' / 300 字' + (sLen > 300 ? '（請精簡 ' + (sLen - 300) + ' 字）' : '');
+    sc.classList.toggle('char-counter--over', sLen > 300);
   }
 
   async function handleSubmitSummary(e) {
@@ -320,11 +320,11 @@
       return;
     }
     if (sLen === 0) {
-      showNotice('summary-notice', 'error', '請先填寫「探索摘要」（200 字以內）。');
+      showNotice('summary-notice', 'error', '請先填寫「探索摘要」（300 字以內）。');
       return;
     }
-    if (sLen > 200) {
-      showNotice('summary-notice', 'error', '探索摘要目前 ' + sLen + ' 字，超過 200 字上限，請先精簡再提交。');
+    if (sLen > 300) {
+      showNotice('summary-notice', 'error', '探索摘要目前 ' + sLen + ' 字，超過 300 字上限，請先精簡再提交。');
       return;
     }
 
