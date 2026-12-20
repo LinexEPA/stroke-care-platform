@@ -1,0 +1,193 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全班即時進度看板｜《從理解疾病，到理解一個人》</title>
+  <link rel="stylesheet" href="design-system.css">
+  <style>
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+    .group-tile {
+      background: var(--color-surface);
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-soft);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .group-tile--done {
+      background: var(--color-mint-soft);
+      border-color: var(--color-mint-accent);
+    }
+    .group-tile__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.75rem;
+    }
+    .group-tile__title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .group-tile__ratio {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--color-pink-accent);
+    }
+    .group-tile--done .group-tile__ratio {
+      color: var(--color-mint-accent);
+    }
+    .animal-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+    .animal-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      background: var(--color-cream-deep);
+      border: 2px dashed var(--color-border);
+      opacity: 0.35;
+      filter: grayscale(85%);
+    }
+    .animal-badge--done {
+      background: var(--color-pink-soft);
+      border: 2px solid var(--color-pink-accent);
+      opacity: 1;
+      filter: none;
+    }
+    .group-tile--done .animal-badge--done {
+      background: #FFFFFF;
+      border-color: var(--color-mint-accent);
+    }
+    .group-tile__meta {
+      font-size: 0.95rem;
+      color: var(--color-text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <main class="page-container page-container--wide" style="max-width: 1280px;">
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+      <div>
+        <h1 id="board-title" style="margin-bottom: 0.25rem;">《從理解疾病，到理解一個人》</h1>
+        <p id="board-summary" class="text-secondary" style="font-size: 1.15rem; margin-bottom: 0;">正在載入全班各組進度…</p>
+      </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <button id="btn-show-qr" class="btn btn--primary" type="button">顯示大 QR Code</button>
+        <button id="btn-refresh-now" class="btn btn--outline" type="button">立即更新</button>
+      </div>
+    </header>
+
+    <div id="progress-grid" class="progress-grid"></div>
+  </main>
+
+  <!-- 放大 QR Code 投影視窗（讓教室後排學生也能直接掃描） -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width: 520px; text-align: center;">
+      <h2 style="margin-bottom: 0.5rem;">掃描加入課程</h2>
+      <p class="text-secondary" style="margin-bottom: 1rem;">全班掃描同一個 QR Code 即可進入</p>
+      <img id="qr-image" alt="課程加入 QR Code" style="width: 300px; height: 300px; border-radius: 12px; border: 1px solid var(--color-border); margin-bottom: 1rem;">
+      <p id="qr-url-text" style="word-break: break-all; font-size: 0.95rem; color: var(--color-text-secondary); margin-bottom: 1.25rem;"></p>
+      <button id="btn-close-qr" class="btn btn--primary btn--full" type="button">關閉</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      var ANIMALS = ['🐱', '🐶', '🐰', '🐻', '🦊', '🐼', '🐨', '🐯', '🦁', '🐸'];
+      var STUDENT_URL = window.location.origin + window.location.pathname.replace(/progress\.html$/, '');
+
+      function $(id) { return document.getElementById(id); }
+
+      async function loadProgress() {
+        try {
+          var data = await ApiClient.get('getClassProgress');
+          if (data.courseName) $('board-title').textContent = data.courseName + '｜全班進度';
+          renderGroups(data.groups || []);
+        } catch (err) {
+          $('board-summary').textContent = '更新失敗，10 秒後自動重試…';
+        }
+      }
+
+      function renderGroups(groups) {
+        var grid = $('progress-grid');
+        grid.innerHTML = '';
+
+        if (!groups.length) {
+          $('board-summary').textContent = '目前尚無小組建立，請各組組長掃描 QR Code 建立小組。';
+          return;
+        }
+
+        var totalDone = 0;
+        var totalTarget = 0;
+        var doneGroups = 0;
+
+        groups.forEach(function (g) {
+          totalDone += g.completedCount;
+          totalTarget += g.targetSize;
+          if (g.unlocked) doneGroups += 1;
+
+          var remaining = Math.max(0, g.targetSize - g.completedCount);
+          var tile = document.createElement('article');
+          tile.className = 'group-tile' + (g.unlocked ? ' group-tile--done' : '');
+
+          var animalsHtml = '';
+          for (var i = 0; i < g.targetSize; i++) {
+            var isDone = i < g.completedCount;
+            var icon = ANIMALS[i % ANIMALS.length];
+            animalsHtml += '<div class="animal-badge' + (isDone ? ' animal-badge--done' : '') + '" title="' + (isDone ? '已完成' : '待繳交') + '">' + icon + '</div>';
+          }
+
+          tile.innerHTML =
+            '<div class="group-tile__head">' +
+              '<h2 class="group-tile__title">第 ' + g.groupNumber + ' 組</h2>' +
+              '<div class="group-tile__ratio">' + g.completedCount + ' / ' + g.targetSize + '</div>' +
+            '</div>' +
+            '<div class="animal-row">' + animalsHtml + '</div>' +
+            '<div class="group-tile__meta">' +
+              '<span>加入碼：<strong>' + g.joinCode + '</strong></span>' +
+              '<span>' + (g.unlocked ? '全員完成 🎉' : '尚有 ' + remaining + ' 位未繳') + '</span>' +
+            '</div>';
+
+          grid.appendChild(tile);
+        });
+
+        $('board-summary').textContent =
+          '共 ' + groups.length + ' 組（' + doneGroups + ' 組已解鎖）｜全班個人探索完成：' + totalDone + ' / ' + totalTarget + ' 位（每 10 秒自動更新）';
+      }
+
+      $('btn-show-qr').addEventListener('click', function () {
+        $('qr-image').src = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(STUDENT_URL);
+        $('qr-url-text').textContent = STUDENT_URL;
+        $('qr-modal').classList.remove('hidden');
+      });
+
+      $('btn-close-qr').addEventListener('click', function () { $('qr-modal').classList.add('hidden'); });
+      $('qr-modal').addEventListener('click', function (e) {
+        if (e.target === $('qr-modal')) $('qr-modal').classList.add('hidden');
+      });
+      $('btn-refresh-now').addEventListener('click', loadProgress);
+
+      loadProgress();
+      setInterval(loadProgress, 10000);
+    })();
+  </script>
+</body>
+</html>
+

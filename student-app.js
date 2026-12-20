@@ -191,7 +191,8 @@
     try {
       state.session = await ApiClient.post('createGroup', {
         displayName: $('create-name').value.trim(),
-        studentCode: $('create-code').value.trim()
+        studentCode: $('create-code').value.trim(),
+        expectedSize: Number($('create-size').value || 5)
       });
       saveLocalSession(state.session.student);
       renderVideoView();
