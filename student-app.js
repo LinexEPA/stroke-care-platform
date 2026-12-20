@@ -443,9 +443,15 @@
       $('task-perspective-guide').textContent = task.guide;
 
       var isLeader = state.session.student.isLeader;
-      $('task-role-hint').textContent = isLeader
-        ? '請與組員討論後，由組長代表填寫並提交以下三項小組共同成果。'
-        : '請與組員一起依指定視角討論，最後由組長代表提交小組共同成果（組員可檢視已提交內容）。';
+      var roleLabelMap = {
+        '病人視角': '病人（先生）',
+        '家屬視角': '照顧者（太太）',
+        '護理視角': '護理師'
+      };
+      var roleLabel = roleLabelMap[task.perspective] || task.perspective;
+      $('task-role-hint').innerHTML = isLeader
+        ? '請與組員討論後，由組長代表填寫並提交以下三項小組共同成果。<br><strong style="color: var(--color-pink-accent);">提醒：填答時請緊扣「' + escapeHtml(roleLabel) + '」的觀點作答！</strong>'
+        : '請與組員一起依「<strong>' + escapeHtml(roleLabel) + '</strong>」的觀點討論，最後由組長代表提交小組共同成果（組員可檢視已提交內容）。';
 
       var existing = state.boardData && state.boardData.groupResult;
       if (existing) {
