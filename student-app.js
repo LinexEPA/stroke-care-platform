@@ -275,16 +275,32 @@
     }
   }
 
+  function tryAutoSplitAiOutput(rawText) {
+    var text = String(rawText || '');
+    var m = text.match(/【主題】\s*([\s\S]*?)\s*【探索摘要】\s*([\s\S]*)/);
+    if (m) {
+      var topic = m[1].trim().replace(/^（|）$/g, '');
+      var summary = m[2].trim().replace(/^（|）$/g, '');
+      $('exp-topic').value = topic;
+      $('exp-summary').value = summary;
+      saveDraft('exp_topic', topic);
+      saveDraft('exp_summary', summary);
+      updateCharCounters();
+      showNotice('summary-notice', 'success', '已自動幫您拆分填入「主題」與「探索摘要」，請確認字數後點擊提交！');
+      return true;
+    }
+    return false;
+  }
+
   function updateCharCounters() {
     var tLen = countChars($('exp-topic').value);
     var sLen = countChars($('exp-summary').value);
     var tc = $('topic-counter');
     var sc = $('summary-counter');
-    tc.textContent = tLen + ' / 12 字';
+    tc.textContent = tLen + ' / 12 字' + (tLen > 12 ? '（請精簡 ' + (tLen - 12) + ' 字）' : '');
     tc.classList.toggle('char-counter--over', tLen > 12);
-    sc.textContent = sLen + ' / 200 字';
+    sc.textContent = sLen + ' / 200 字' + (sLen > 200 ? '（請精簡 ' + (sLen - 200) + ' 字）' : '');
     sc.classList.toggle('char-counter--over', sLen > 200);
-    $('btn-submit-summary').disabled = (tLen === 0 || tLen > 12 || sLen === 0 || sLen > 200);
   }
 
   async function handleSubmitSummary(e) {
@@ -292,8 +308,23 @@
     showNotice('summary-notice', '', '');
     var topic = $('exp-topic').value.trim();
     var summary = $('exp-summary').value.trim();
-    if (countChars(topic) > 12 || countChars(summary) > 200) {
-      showNotice('summary-notice', 'error', '字數超過上限，請精簡後再提交。');
+    var tLen = countChars(topic);
+    var sLen = countChars(summary);
+
+    if (tLen === 0) {
+      showNotice('summary-notice', 'error', '請先填寫「主題」（12 字以內）。');
+      return;
+    }
+    if (tLen > 12) {
+      showNotice('summary-notice', 'error', '主題目前 ' + tLen + ' 字，超過 12 字上限，請先精簡再提交。');
+      return;
+    }
+    if (sLen === 0) {
+      showNotice('summary-notice', 'error', '請先填寫「探索摘要」（200 字以內）。');
+      return;
+    }
+    if (sLen > 200) {
+      showNotice('summary-notice', 'error', '探索摘要目前 ' + sLen + ' 字，超過 200 字上限，請先精簡再提交。');
       return;
     }
 
@@ -305,8 +336,8 @@
       openBoardView();
     } catch (err) {
       showNotice('summary-notice', 'error', '提交失敗（您的文字已保留）：' + (err.message || err));
-      updateCharCounters();
     } finally {
+      btn.disabled = false;
       btn.textContent = '提交探索成果';
     }
   }
@@ -501,13 +532,29 @@
     $('btn-copy-summary-prompt').addEventListener('click', function () {
       copyText(state.summaryPromptText, 'summary-notice', '已複製 AI 彙整提示詞！請貼回剛才的 AI 對話。');
     });
-    $('exp-topic').addEventListener('input', function (e) {
-      saveDraft('exp_topic', e.target.value);
-      updateCharCounters();
+    ['input', 'change'].forEach(function (evt) {
+      $('exp-topic').addEventListener(evt, function (e) {
+        if (!tryAutoSplitAiOutput(e.target.value)) {
+          saveDraft('exp_topic', e.target.value);
+          updateCharCounters();
+        }
+      });
+      $('exp-summary').addEventListener(evt, function (e) {
+        if (!tryAutoSplitAiOutput(e.target.value)) {
+          saveDraft('exp_summary', e.target.value);
+          updateCharCounters();
+        }
+      });
     });
-    $('exp-summary').addEventListener('input', function (e) {
-      saveDraft('exp_summary', e.target.value);
-      updateCharCounters();
+    ['exp-topic', 'exp-summary'].forEach(function (id) {
+      $(id).addEventListener('paste', function () {
+        setTimeout(function () {
+          if (!tryAutoSplitAiOutput($(id).value)) {
+            saveDraft(id === 'exp-topic' ? 'exp_topic' : 'exp_summary', $(id).value);
+            updateCharCounters();
+          }
+        }, 0);
+      });
     });
     $('form-summary').addEventListener('submit', handleSubmitSummary);
     $('btn-back-to-explore').addEventListener('click', function () { showView('view-ai-explore'); });
