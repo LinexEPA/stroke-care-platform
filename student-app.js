@@ -191,7 +191,7 @@
     try {
       state.session = await ApiClient.post('createGroup', {
         displayName: $('create-name').value.trim(),
-        studentCode: $('create-code').value.trim(),
+        studentCode: '',
         expectedSize: Number($('create-size').value || 5)
       });
       saveLocalSession(state.session.student);
@@ -214,7 +214,7 @@
       state.session = await ApiClient.post('joinGroup', {
         joinCode: $('join-group-code').value.replace(/\s+/g, ''),
         displayName: $('join-name').value.trim(),
-        studentCode: $('join-code').value.trim()
+        studentCode: ''
       });
       saveLocalSession(state.session.student);
       routeByProgress();

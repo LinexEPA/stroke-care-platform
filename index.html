@@ -42,16 +42,12 @@
       <div id="create-notice" class="notice hidden"></div>
       <form id="form-create">
         <div class="form-group">
-          <label class="form-label" for="create-name">你的姓名或暱稱</label>
-          <input id="create-name" class="form-input" type="text" maxlength="20" placeholder="例如：小晴" required>
+          <label class="form-label" for="create-name">你的學號</label>
+          <input id="create-name" class="form-input" type="text" maxlength="20" placeholder="例如：N110001" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="create-size">本組總人數（包含組長）</label>
           <input id="create-size" class="form-input" type="number" min="2" max="10" value="5" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="create-code">學號或備註（選填）</label>
-          <input id="create-code" class="form-input" type="text" maxlength="20" placeholder="老師有指定時再填寫">
         </div>
         <div class="stack-sm">
           <button id="btn-submit-create" class="btn btn--primary btn--full" type="submit">建立小組並取得加入碼</button>
@@ -71,12 +67,8 @@
           <input id="join-group-code" class="form-input" type="tel" inputmode="numeric" maxlength="6" placeholder="例如：482910" required>
         </div>
         <div class="form-group">
-          <label class="form-label" for="join-name">你的姓名或暱稱</label>
-          <input id="join-name" class="form-input" type="text" maxlength="20" placeholder="例如：阿明" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="join-code">學號或備註（選填）</label>
-          <input id="join-code" class="form-input" type="text" maxlength="20" placeholder="老師有指定時再填寫">
+          <label class="form-label" for="join-name">你的學號</label>
+          <input id="join-name" class="form-input" type="text" maxlength="20" placeholder="例如：N110002" required>
         </div>
         <div class="stack-sm">
           <button id="btn-submit-join" class="btn btn--mint btn--full" type="submit">加入小組</button>
