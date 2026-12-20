@@ -478,7 +478,7 @@
       await ApiClient.post('submitGroupResult', authPayload({
         topic: $('grp-topic').value.trim(),
         finding: $('grp-finding').value.trim(),
-        action: $('grp-action').value.trim()
+        careAction: $('grp-action').value.trim()
       }));
       showNotice('task-notice', 'success', '已成功提交小組共同成果！全班報告時將顯示這份成果。');
     } catch (err) {

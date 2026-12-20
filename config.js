@@ -6,5 +6,5 @@
 window.APP_CONFIG = {
   DEFAULT_GAS_URL: 'https://script.google.com/macros/s/AKfycbzjUkyzagGsX2tbm2mk9gzVk4THlV6ZPDUjv2Ta-xlvLHtLDh0LrWijQSnsSmfVY5fG/exec',
   STORAGE_KEY_GAS_URL: 'stroke_care_gas_url_v1',
-  REQUEST_TIMEOUT_MS: 15000
+  REQUEST_TIMEOUT_MS: 35000
 };

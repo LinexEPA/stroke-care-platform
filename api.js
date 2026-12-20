@@ -89,7 +89,7 @@
     if (!baseUrl) {
       throw new Error('尚未設定 GAS 後端網址，請先於頁面上方填入部署網址。');
     }
-    var bodyObj = Object.assign({ action: action }, payload || {});
+    var bodyObj = Object.assign({}, payload || {}, { action: action });
     var data = await fetchWithTimeout(baseUrl, {
       method: 'POST',
       headers: {
