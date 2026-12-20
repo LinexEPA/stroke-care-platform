@@ -11,6 +11,7 @@
     <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
       <div id="proj-header-meta" class="presentation-sub">載入中…</div>
       <div style="display: flex; gap: 0.75rem;">
+        <button id="btn-draw-presenter" class="btn btn--lavender" type="button">隨機抽選報告者</button>
         <button id="btn-toggle-view" class="btn btn--mint" type="button">查看個人探索</button>
         <a href="teacher.html" class="btn btn--outline">返回教師後台</a>
       </div>
@@ -163,6 +164,7 @@
             return;
           }
           $('proj-header-meta').textContent = '加入碼 ' + groupData.joinCode + '｜' + groupData.videoTitle + '｜' + groupData.perspective;
+          $('btn-draw-presenter').textContent = groupData.presenter ? '更換報告者' : '隨機抽選報告者';
           slides = buildSlides(groupData);
           renderSlide();
           renderBoardCards(groupData);
@@ -170,6 +172,38 @@
           $('proj-header-meta').textContent = '載入失敗：' + (err.message || err);
         }
       }
+
+      $('btn-draw-presenter').addEventListener('click', async function () {
+        if (!groupData) return;
+        var token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+        var isOverride = Boolean(groupData.presenter);
+        var reason = '';
+        if (isOverride) {
+          reason = window.prompt('已抽選過報告者（' + groupData.presenter.displayName + '）。若要更換，請輸入更換原因：', '');
+          if (!reason) return;
+        }
+        var btn = $('btn-draw-presenter');
+        btn.disabled = true;
+        btn.textContent = '抽選中…';
+        try {
+          var res = await ApiClient.post('teacherDrawPresenter', {
+            teacherToken: token,
+            groupId: groupData.groupId,
+            isOverride: isOverride,
+            reason: reason
+          });
+          groupData.presenter = { studentId: res.studentId, displayName: res.displayName, drawnAt: res.drawnAt };
+          slides = buildSlides(groupData);
+          renderSlide();
+          btn.textContent = '更換報告者';
+          window.alert('🎉 抽選結果：由「' + res.displayName + '」擔任本組報告者！');
+        } catch (err) {
+          window.alert('抽選失敗：' + (err.message || err));
+          btn.textContent = isOverride ? '更換報告者' : '隨機抽選報告者';
+        } finally {
+          btn.disabled = false;
+        }
+      });
 
       $('btn-prev-slide').addEventListener('click', function () {
         if (currentSlideIdx > 0) { currentSlideIdx -= 1; renderSlide(); }
