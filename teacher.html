@@ -16,7 +16,8 @@
       <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
         <a href="progress.html" class="btn btn--lavender" target="_blank">全班進度看板（投影用）</a>
         <a href="index.html" class="btn btn--outline">返回學生首頁</a>
-        <button id="btn-export-json" class="btn btn--mint hidden" type="button">匯出學習成果</button>
+        <button id="btn-export-csv" class="btn btn--mint hidden" type="button">匯出 Excel 報表 (CSV)</button>
+        <button id="btn-export-report" class="btn btn--outline hidden" type="button">列印 / 存成 PDF 報表</button>
         <button id="btn-refresh" class="btn btn--primary hidden" type="button">重新整理進度</button>
       </div>
     </header>
@@ -73,7 +74,8 @@
           $('view-login').classList.add('hidden');
           $('view-dashboard').classList.remove('hidden');
           $('btn-refresh').classList.remove('hidden');
-          $('btn-export-json').classList.remove('hidden');
+          $('btn-export-csv').classList.remove('hidden');
+          $('btn-export-report').classList.remove('hidden');
         } catch (err) {
           showNotice('login-notice', 'error', err.message || '請重新登入');
           $('view-login').classList.remove('hidden');
@@ -190,15 +192,91 @@
 
       $('btn-refresh').addEventListener('click', loadOverview);
 
-      $('btn-export-json').addEventListener('click', function () {
+      function csvCell(val) {
+        var s = String(val === undefined || val === null ? '' : val).replace(/"/g, '""');
+        return '"' + s + '"';
+      }
+
+      $('btn-export-csv').addEventListener('click', function () {
         if (!latestOverview) return;
-        var blob = new Blob([JSON.stringify(latestOverview, null, 2)], { type: 'application/json;charset=utf-8' });
+        var rows = [[
+          '組別', '六位數加入碼', '案例影片', '討論視角', '報告者學號',
+          '小組共同主題', '關鍵發現', '具體照護行動',
+          '組員學號', '角色', '個人完成狀態', '個人探索主題', '個人探索摘要'
+        ]];
+        (latestOverview.groups || []).forEach(function (g, idx) {
+          var res = g.groupResult || {};
+          var presenter = (g.presenter && g.presenter.displayName) || '尚未抽選';
+          var members = g.members && g.members.length ? g.members : [{ displayName: '', isLeader: false, submitted: false, topic: '', summary: '' }];
+          members.forEach(function (m) {
+            rows.push([
+              '第 ' + (idx + 1) + ' 組',
+              g.joinCode,
+              g.videoTitle,
+              g.perspective,
+              presenter,
+              res.topic || '',
+              res.finding || '',
+              res.action || '',
+              m.displayName || '',
+              m.isLeader ? '組長' : '組員',
+              m.submitted ? '已完成' : '未提交',
+              m.topic || '',
+              m.summary || ''
+            ]);
+          });
+        });
+        var csvText = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+        var blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'stroke-care-results-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.download = '課堂學習成果報表_' + new Date().toISOString().slice(0, 10) + '.csv';
         a.click();
         URL.revokeObjectURL(url);
+      });
+
+      $('btn-export-report').addEventListener('click', function () {
+        if (!latestOverview) return;
+        var courseName = (latestOverview.config && latestOverview.config.courseName) || '《從理解疾病，到理解一個人》';
+        var dateStr = new Date().toLocaleDateString('zh-TW');
+        var html = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>' + escapeHtml(courseName) + ' 學習成果報表</title>' +
+          '<style>body{font-family:"Microsoft JhengHei","PingFang TC",sans-serif;color:#333;line-height:1.7;padding:32px;max-width:960px;margin:0 auto;}' +
+          'h1{margin-bottom:4px;} .meta{color:#666;margin-bottom:24px;} .group{border:1px solid #ddd;border-radius:10px;padding:20px;margin-bottom:24px;page-break-inside:avoid;}' +
+          '.group h2{margin-top:0;color:#b85a72;} .box{background:#faf6f0;padding:12px 16px;border-radius:8px;margin:10px 0;}' +
+          'table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;} th,td{border:1px solid #ddd;padding:8px 10px;text-align:left;vertical-align:top;} th{background:#f9e3e8;}' +
+          '@media print{.no-print{display:none;}}</style></head><body>' +
+          '<div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:10px 20px;font-size:16px;cursor:pointer;">列印或另存 PDF</button></div>' +
+          '<h1>' + escapeHtml(courseName) + '｜課堂學習成果報表</h1>' +
+          '<div class="meta">匯出日期：' + escapeHtml(dateStr) + '｜總組數：' + (latestOverview.groups || []).length + ' 組</div>';
+
+        (latestOverview.groups || []).forEach(function (g, idx) {
+          var res = g.groupResult || {};
+          var presenter = (g.presenter && g.presenter.displayName) || '尚未抽選';
+          html += '<div class="group">' +
+            '<h2>第 ' + (idx + 1) + ' 組（加入碼：' + escapeHtml(g.joinCode) + '）｜' + escapeHtml(g.videoTitle) + '｜' + escapeHtml(g.perspective) + '</h2>' +
+            '<p><strong>報告者學號：</strong>' + escapeHtml(presenter) + '　｜　<strong>個人探索完成：</strong>' + g.completedCount + ' / ' + g.totalMembers + ' 人</p>' +
+            '<div class="box">' +
+              '<p style="margin:4px 0;"><strong>小組共同主題：</strong>' + escapeHtml(res.topic || '（尚未提交）') + '</p>' +
+              '<p style="margin:4px 0;"><strong>關鍵發現：</strong><br>' + escapeHtml(res.finding || '（尚未提交）').replace(/\n/g, '<br>') + '</p>' +
+              '<p style="margin:4px 0;"><strong>具體照護行動：</strong><br>' + escapeHtml(res.action || '（尚未提交）').replace(/\n/g, '<br>') + '</p>' +
+            '</div>' +
+            '<table><thead><tr><th style="width:14%;">學號</th><th style="width:10%;">角色</th><th style="width:20%;">個人主題</th><th>個人探索摘要</th></tr></thead><tbody>';
+          (g.members || []).forEach(function (m) {
+            html += '<tr><td>' + escapeHtml(m.displayName) + '</td><td>' + (m.isLeader ? '組長' : '組員') + '</td><td>' + escapeHtml(m.topic || '（未提交）') + '</td><td>' + escapeHtml(m.summary || '').replace(/\n/g, '<br>') + '</td></tr>';
+          });
+          html += '</tbody></table></div>';
+        });
+        html += '</body></html>';
+
+        var win = window.open('', '_blank');
+        if (win) {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+        } else {
+          window.alert('瀏覽器阻擋了彈出視窗，請允許彈出視窗後再點一次。');
+        }
       });
 
       if (getToken()) {
