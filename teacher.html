@@ -3,27 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>教師管理中心｜《從理解疾病，到理解一個人》</title>
+  <title>教師中控台｜《從理解疾病，到理解一個人》</title>
   <link rel="stylesheet" href="design-system.css">
+  <style>
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .step-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .step-tab--active {
+      background: var(--color-pink-accent) !important;
+      color: #FFFFFF !important;
+      border-color: var(--color-pink-accent) !important;
+    }
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    .group-tile {
+      background: var(--color-surface);
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-soft);
+    }
+    .group-tile--done {
+      background: var(--color-mint-soft);
+      border-color: var(--color-mint-accent);
+    }
+    .animal-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.85rem 0;
+    }
+    .animal-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      background: var(--color-cream-deep);
+      border: 2px dashed var(--color-border);
+      opacity: 0.35;
+      filter: grayscale(85%);
+    }
+    .animal-badge--done {
+      background: var(--color-pink-soft);
+      border: 2px solid var(--color-pink-accent);
+      opacity: 1;
+      filter: none;
+    }
+    .proj-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+    }
+    .proj-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 3rem;
+      min-height: 62vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: var(--shadow-soft);
+    }
+  </style>
 </head>
 <body>
-  <main class="page-container page-container--wide">
-    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
-      <div>
-        <h1 style="margin-bottom: 0.25rem;">教師管理中心</h1>
-        <p class="text-secondary" style="margin-bottom: 0;">課堂即時監控、手動解鎖、報告者抽選與全班展示</p>
-      </div>
-      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-        <a href="progress.html" class="btn btn--lavender" target="_blank">全班進度看板（投影用）</a>
-        <a href="index.html" class="btn btn--outline">返回學生首頁</a>
-        <button id="btn-export-csv" class="btn btn--mint hidden" type="button">匯出 Excel 報表 (CSV)</button>
-        <button id="btn-export-report" class="btn btn--outline hidden" type="button">列印 / 存成 PDF 報表</button>
-        <button id="btn-refresh" class="btn btn--primary hidden" type="button">重新整理進度</button>
-      </div>
-    </header>
-
-    <!-- 教師登入 -->
-    <section id="view-login" class="surface-panel" style="max-width: 480px;">
+  <!-- 登入畫面 -->
+  <main id="view-login" class="page-container" style="padding-top: 3rem;">
+    <section class="surface-panel" style="max-width: 480px; margin: 0 auto;">
       <h2>教師登入</h2>
       <div id="login-notice" class="notice hidden"></div>
       <form id="form-login">
@@ -31,257 +99,421 @@
           <label class="form-label" for="teacher-pwd">管理密碼</label>
           <input id="teacher-pwd" class="form-input" type="password" required>
         </div>
-        <button id="btn-login" class="btn btn--primary btn--full" type="submit">登入管理介面</button>
+        <button id="btn-login" class="btn btn--primary btn--full" type="submit">登入教師中控台</button>
       </form>
-    </section>
-
-    <!-- 教師監控儀表板 -->
-    <section id="view-dashboard" class="hidden">
-      <div id="dash-notice" class="notice hidden"></div>
-      <div id="groups-container" class="stack-md"></div>
+      <p style="text-align: center; margin-top: 1.25rem; margin-bottom: 0;">
+        <a href="index.html" class="text-secondary">返回學生首頁</a>
+      </p>
     </section>
   </main>
+
+  <!-- 登入後的單一分頁中控台（整堂課只要開這 1 個分頁，不用切分頁！） -->
+  <div id="view-console" class="hidden">
+    <nav class="top-nav">
+      <div class="step-tabs">
+        <button id="tab-progress" class="btn btn--outline step-tab--active" type="button">1. QR Code 與進度</button>
+        <button id="tab-present" class="btn btn--outline" type="button">2. 小組報告投影</button>
+        <button id="tab-manage" class="btn btn--outline" type="button">3. 教師管理</button>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <button id="btn-show-qr" class="btn btn--primary" type="button">放大 QR Code</button>
+        <button id="btn-refresh" class="btn btn--outline" type="button">立即更新</button>
+      </div>
+    </nav>
+
+    <div id="global-notice" class="page-container page-container--wide hidden" style="padding-bottom: 0;">
+      <div id="dash-notice" class="notice"></div>
+    </div>
+
+    <!-- 分頁 1：全班可愛動物進度看板 -->
+    <section id="panel-progress" class="page-container page-container--wide" style="max-width: 1280px;">
+      <p id="progress-summary" class="text-secondary" style="font-size: 1.15rem; margin-bottom: 1.25rem;">載入中…</p>
+      <div id="progress-grid" class="progress-grid"></div>
+    </section>
+
+    <!-- 分頁 2：16:9 小組報告投影（直接內建第 1~7 組一鍵切換與抽選報告者） -->
+    <section id="panel-present" class="proj-wrap hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <select id="proj-group-select" class="form-input" style="width: auto; min-width: 260px; font-weight: 700;"></select>
+          <button id="btn-proj-draw" class="btn btn--lavender" type="button">隨機抽選報告者</button>
+        </div>
+        <button id="btn-proj-toggle-board" class="btn btn--mint" type="button">查看個人探索白板</button>
+      </div>
+
+      <!-- 小組報告大字體分頁 -->
+      <div id="proj-slides-wrap">
+        <div class="proj-card">
+          <div id="slide-label" class="presentation-sub" style="margin-bottom: 0.75rem;"></div>
+          <h1 id="slide-title" class="presentation-title"></h1>
+          <div id="slide-body" class="presentation-body"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem;">
+          <button id="btn-prev-slide" class="btn btn--outline" type="button">上一頁</button>
+          <div id="slide-indicator" class="presentation-sub"></div>
+          <button id="btn-next-slide" class="btn btn--primary" type="button">下一頁</button>
+        </div>
+      </div>
+
+      <!-- 該組個人探索便利貼白板 -->
+      <div id="proj-board-wrap" class="hidden">
+        <div id="proj-board-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem;"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：教師管理（未提交名單與手動解鎖，已移除報表匯出按鈕） -->
+    <section id="panel-manage" class="page-container page-container--wide hidden">
+      <div id="manage-container" class="stack-md"></div>
+    </section>
+  </div>
+
+  <!-- 放大 QR Code 視窗 -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width: 520px; text-align: center;">
+      <h2 style="margin-bottom: 0.5rem;">掃描加入課程</h2>
+      <p class="text-secondary" style="margin-bottom: 1rem;">全班掃描同一個 QR Code 即可進入</p>
+      <img id="qr-image" alt="課程加入 QR Code" style="width: 300px; height: 300px; border-radius: 12px; border: 1px solid var(--color-border); margin-bottom: 1rem;">
+      <p id="qr-url-text" style="word-break: break-all; font-size: 0.95rem; color: var(--color-text-secondary); margin-bottom: 1.25rem;"></p>
+      <button id="btn-close-qr" class="btn btn--primary btn--full" type="button">關閉</button>
+    </div>
+  </div>
+
+  <!-- 投影用大字體個人摘要視窗 -->
+  <div id="proj-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width: 880px; padding: 2.5rem 3rem;">
+      <div id="proj-modal-author" class="presentation-sub" style="margin-bottom: 0.5rem;"></div>
+      <h2 id="proj-modal-topic" class="presentation-title" style="margin-bottom: 1.25rem;"></h2>
+      <div id="proj-modal-summary" class="presentation-body" style="margin-bottom: 2rem;"></div>
+      <button id="btn-close-proj-modal" class="btn btn--primary btn--full" type="button">關閉</button>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="api.js"></script>
   <script>
     (function () {
       var TOKEN_KEY = 'stroke_care_teacher_token_v1';
-      var latestOverview = null;
+      var ANIMALS = ['🐱', '🐶', '🐰', '🐻', '🦊', '🐼', '🐨', '🐯', '🦁', '🐸'];
+      var STUDENT_URL = window.location.origin + window.location.pathname.replace(/teacher\.html$/, '');
+
+      var state = {
+        groups: [],
+        activeTab: 'progress',
+        selectedGroupIdx: 0,
+        slides: [],
+        slideIdx: 0,
+        viewingBoard: false,
+        pollTimer: null
+      };
 
       function $(id) { return document.getElementById(id); }
       function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
       function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
-
-      function showNotice(id, type, text) {
-        var el = $(id);
-        if (!text) { el.classList.add('hidden'); return; }
-        el.className = 'notice notice--' + type;
-        el.textContent = text;
-        el.classList.remove('hidden');
-      }
-
       function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
 
-      async function loadOverview() {
-        showNotice('dash-notice', '', '');
+      function showDashNotice(type, text) {
+        if (!text) { $('global-notice').classList.add('hidden'); return; }
+        $('dash-notice').className = 'notice notice--' + type;
+        $('dash-notice').textContent = text;
+        $('global-notice').classList.remove('hidden');
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['progress', 'present', 'manage'].forEach(function (t) {
+          $('panel-' + t).classList.toggle('hidden', t !== tab);
+          $('tab-' + t).classList.toggle('step-tab--active', t === tab);
+        });
+        if (tab === 'present') renderPresentView();
+      }
+
+      async function loadOverview(silent) {
+        if (!silent) showDashNotice('', '');
         try {
           var data = await ApiClient.post('teacherGetOverview', { teacherToken: getToken() });
-          latestOverview = data;
-          renderGroups(data.groups || []);
+          state.groups = data.groups || [];
           $('view-login').classList.add('hidden');
-          $('view-dashboard').classList.remove('hidden');
-          $('btn-refresh').classList.remove('hidden');
-          $('btn-export-csv').classList.remove('hidden');
-          $('btn-export-report').classList.remove('hidden');
+          $('view-console').classList.remove('hidden');
+          renderProgressPanel();
+          renderManagePanel();
+          populateGroupSelect();
+          if (state.activeTab === 'present') renderPresentView();
+          if (!state.pollTimer) {
+            state.pollTimer = setInterval(function () {
+              if (state.activeTab === 'progress') loadOverview(true);
+            }, 10000);
+          }
         } catch (err) {
-          showNotice('login-notice', 'error', err.message || '請重新登入');
+          $('login-notice').className = 'notice notice--error';
+          $('login-notice').textContent = err.message || '請重新登入';
+          $('login-notice').classList.remove('hidden');
           $('view-login').classList.remove('hidden');
-          $('view-dashboard').classList.add('hidden');
+          $('view-console').classList.add('hidden');
         }
       }
 
-      function renderGroups(groups) {
-        var container = $('groups-container');
-        container.innerHTML = '';
-        if (!groups.length) {
-          container.innerHTML = '<div class="surface-panel"><p style="margin:0;">目前尚未有任何小組建立。</p></div>';
+      // ===== 1. 可愛動物進度看板 =====
+      function renderProgressPanel() {
+        var grid = $('progress-grid');
+        grid.innerHTML = '';
+        if (!state.groups.length) {
+          $('progress-summary').textContent = '目前尚無小組建立，請點右上角「放大 QR Code」讓各組組長掃描建組。';
           return;
         }
+        var totalDone = 0, totalMembers = 0, unlockedCount = 0;
+        state.groups.forEach(function (g, idx) {
+          var target = Math.max(g.totalMembers, 1);
+          var done = g.completedCount;
+          var unlocked = g.autoUnlocked || g.manualUnlocked;
+          totalDone += done;
+          totalMembers += target;
+          if (unlocked) unlockedCount += 1;
 
-        groups.forEach(function (g) {
+          var animalsHtml = '';
+          for (var i = 0; i < target; i++) {
+            animalsHtml += '<div class="animal-badge' + (i < done ? ' animal-badge--done' : '') + '">' + ANIMALS[i % ANIMALS.length] + '</div>';
+          }
+          var tile = document.createElement('article');
+          tile.className = 'group-tile' + (unlocked ? ' group-tile--done' : '');
+          tile.innerHTML =
+            '<div style="display:flex; justify-content:space-between; align-items:baseline;">' +
+              '<h2 style="margin:0; font-size:1.4rem;">第 ' + (idx + 1) + ' 組</h2>' +
+              '<strong style="font-size:1.6rem; color:' + (unlocked ? 'var(--color-mint-accent)' : 'var(--color-pink-accent)') + ';">' + done + ' / ' + target + '</strong>' +
+            '</div>' +
+            '<div class="animal-row">' + animalsHtml + '</div>' +
+            '<div style="display:flex; justify-content:space-between; font-size:0.95rem; color:var(--color-text-secondary);">' +
+              '<span>加入碼：<strong>' + escapeHtml(g.joinCode) + '</strong></span>' +
+              '<span>' + (unlocked ? '已完成 🎉' : '尚有 ' + Math.max(0, target - done) + ' 位未繳') + '</span>' +
+            '</div>';
+          grid.appendChild(tile);
+        });
+        $('progress-summary').textContent =
+          '共 ' + state.groups.length + ' 組（' + unlockedCount + ' 組已解鎖）｜全班個人探索完成：' + totalDone + ' / ' + totalMembers + ' 位（每 10 秒自動更新）';
+      }
+
+      // ===== 2. 16:9 小組報告投影（免切分頁） =====
+      function populateGroupSelect() {
+        var sel = $('proj-group-select');
+        sel.innerHTML = '';
+        state.groups.forEach(function (g, idx) {
+          var opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = '第 ' + (idx + 1) + ' 組｜' + g.videoTitle + '（' + g.perspective + '）';
+          sel.appendChild(opt);
+        });
+        if (state.selectedGroupIdx >= state.groups.length) state.selectedGroupIdx = 0;
+        sel.value = String(state.selectedGroupIdx);
+      }
+
+      function splitText(text, maxChars) {
+        var str = String(text || '').trim();
+        if (!str) return ['（尚未提交）'];
+        var arr = Array.from(str), chunks = [];
+        for (var i = 0; i < arr.length; i += maxChars) chunks.push(arr.slice(i, i + maxChars).join(''));
+        return chunks;
+      }
+
+      function renderPresentView() {
+        var g = state.groups[state.selectedGroupIdx];
+        if (!g) {
+          $('slide-title').textContent = '目前尚無小組資料';
+          $('slide-body').textContent = '';
+          return;
+        }
+        $('btn-proj-draw').textContent = g.presenter ? '更換報告者' : '隨機抽選報告者';
+
+        var res = g.groupResult;
+        var presenterName = (g.presenter && g.presenter.displayName) || '尚未抽選';
+        var slides = [{
+          label: '第 ' + (state.selectedGroupIdx + 1) + ' 組｜' + g.videoTitle + '｜' + g.perspective,
+          title: (res && res.topic) || '（尚未提交小組共同主題）',
+          body: '報告者學號：' + presenterName
+        }];
+        splitText(res && res.finding, 140).forEach(function (chunk, i, arr) {
+          slides.push({ label: '關鍵發現' + (arr.length > 1 ? '（' + (i + 1) + '/' + arr.length + '）' : ''), title: '對影片情境的新理解', body: chunk });
+        });
+        splitText(res && res.action, 140).forEach(function (chunk, i, arr) {
+          slides.push({ label: '具體照護行動' + (arr.length > 1 ? '（' + (i + 1) + '/' + arr.length + '）' : ''), title: '臨床現場先確認什麼、怎麼做與為什麼', body: chunk });
+        });
+
+        state.slides = slides;
+        if (state.slideIdx >= slides.length) state.slideIdx = 0;
+        renderCurrentSlide();
+        renderProjBoard(g);
+      }
+
+      function renderCurrentSlide() {
+        var s = state.slides[state.slideIdx];
+        if (!s) return;
+        $('slide-label').textContent = s.label;
+        $('slide-title').textContent = s.title;
+        $('slide-body').textContent = s.body;
+        $('slide-indicator').textContent = '第 ' + (state.slideIdx + 1) + ' / ' + state.slides.length + ' 頁';
+        $('btn-prev-slide').disabled = state.slideIdx === 0;
+        $('btn-next-slide').disabled = state.slideIdx === state.slides.length - 1;
+      }
+
+      function renderProjBoard(g) {
+        var grid = $('proj-board-grid');
+        grid.innerHTML = '';
+        var colors = ['', 'sticky-note--pink', 'sticky-note--mint', 'sticky-note--lavender'];
+        var submitted = (g.members || []).filter(function (m) { return m.submitted; });
+        if (!submitted.length) {
+          grid.innerHTML = '<div class="surface-panel"><p class="presentation-body">目前尚無組員提交個人探索成果。</p></div>';
+          return;
+        }
+        submitted.forEach(function (m, idx) {
+          var card = document.createElement('div');
+          card.className = 'sticky-note ' + colors[idx % colors.length];
+          card.style.cursor = 'pointer';
+          card.style.padding = '1.5rem';
+          card.innerHTML =
+            '<div class="presentation-sub" style="margin-bottom:0.4rem;">' + escapeHtml(m.displayName) + '</div>' +
+            '<div style="font-size:32px; font-weight:700; line-height:1.35;">' + escapeHtml(m.topic) + '</div>';
+          card.addEventListener('click', function () {
+            $('proj-modal-author').textContent = m.displayName + ' 的個人探索';
+            $('proj-modal-topic').textContent = m.topic;
+            $('proj-modal-summary').textContent = m.summary;
+            $('proj-modal').classList.remove('hidden');
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // ===== 3. 教師管理（手動解鎖與名單核對） =====
+      function renderManagePanel() {
+        var box = $('manage-container');
+        box.innerHTML = '';
+        if (!state.groups.length) {
+          box.innerHTML = '<div class="surface-panel"><p style="margin:0;">目前尚未有任何小組建立。</p></div>';
+          return;
+        }
+        state.groups.forEach(function (g, idx) {
           var card = document.createElement('article');
           card.className = 'surface-panel';
-
-          var unlockText = g.autoUnlocked
-            ? '全組已完成（已解鎖）'
-            : (g.manualUnlocked ? '教師已手動解鎖' : '等待個人探索完成');
-
           var pendingHtml = g.pendingMembers.length
             ? '<p class="notice notice--warning" style="margin-top:0.75rem;">尚未提交個人探索：' + escapeHtml(g.pendingMembers.join('、')) + '</p>'
             : '<p class="notice notice--success" style="margin-top:0.75rem;">全員均已完成個人探索</p>';
-
-          var presenterHtml = g.presenter
-            ? '報告者：<strong>' + escapeHtml(g.presenter.displayName) + '</strong>' + (g.presenter.isOverride ? '（已更換：' + escapeHtml(g.presenter.reason) + '）' : '')
-            : '報告者：尚未抽選';
-
-          var resultHtml = g.groupResult
-            ? '<div class="surface-panel surface-panel--soft-mint" style="margin-top:1rem;"><strong>小組共同主題：</strong>' + escapeHtml(g.groupResult.topic) + '</div>'
-            : '<p class="text-secondary" style="margin-top:0.75rem;">尚未提交小組共同成果</p>';
-
           card.innerHTML =
             '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">' +
-              '<h3>加入碼：' + escapeHtml(g.joinCode) + '｜' + escapeHtml(g.videoTitle) + '</h3>' +
-              '<span class="text-secondary">討論視角：<strong>' + escapeHtml(g.perspective) + '</strong></span>' +
+              '<h3>第 ' + (idx + 1) + ' 組（加入碼：' + escapeHtml(g.joinCode) + '）｜' + escapeHtml(g.videoTitle) + '</h3>' +
+              '<span class="text-secondary">視角：<strong>' + escapeHtml(g.perspective) + '</strong></span>' +
             '</div>' +
-            '<p style="margin-bottom:0.5rem;">人數：' + g.totalMembers + ' 人｜個人探索進度：' + g.completedCount + ' / ' + g.totalMembers + '｜狀態：' + unlockText + '</p>' +
-            '<p style="margin-bottom:0.5rem;">' + presenterHtml + '</p>' +
+            '<p style="margin-bottom:0.5rem;">已加入：' + g.totalMembers + ' 人｜已完成：' + g.completedCount + ' / ' + g.totalMembers + '｜報告者：<strong>' + escapeHtml((g.presenter && g.presenter.displayName) || '尚未抽選') + '</strong></p>' +
             pendingHtml +
-            resultHtml +
             '<div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:1rem;">' +
-              '<a class="btn btn--primary" href="present.html?groupId=' + encodeURIComponent(g.groupId) + '">進入 16:9 全班投影</a>' +
-              '<button class="btn btn--lavender btn-draw" data-gid="' + escapeHtml(g.groupId) + '" data-has="' + (g.presenter ? '1' : '0') + '" type="button">' + (g.presenter ? '更換報告者' : '隨機抽選報告者') + '</button>' +
+              '<button class="btn btn--primary btn-jump-proj" data-idx="' + idx + '" type="button">直接投影本組</button>' +
               ((!g.autoUnlocked && !g.manualUnlocked)
                 ? '<button class="btn btn--outline btn-unlock" data-gid="' + escapeHtml(g.groupId) + '" type="button">手動解除討論鎖定</button>'
                 : '') +
             '</div>';
-
-          container.appendChild(card);
+          box.appendChild(card);
         });
 
-        container.querySelectorAll('.btn-unlock').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var gid = btn.getAttribute('data-gid');
-            var reason = window.prompt('請輸入手動解鎖原因（例如：組員設備異常）：', '課堂時間考量手動解鎖');
-            if (reason === null) return;
-            try {
-              await ApiClient.post('teacherManualUnlock', {
-                teacherToken: getToken(),
-                groupId: gid,
-                reason: reason
-              });
-              showNotice('dash-notice', 'success', '已手動解除該組討論鎖定（未完成學生的個人狀態維持不變）。');
-              loadOverview();
-            } catch (err) {
-              showNotice('dash-notice', 'error', err.message || '解鎖失敗');
-            }
+        box.querySelectorAll('.btn-jump-proj').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.selectedGroupIdx = Number(btn.getAttribute('data-idx'));
+            state.slideIdx = 0;
+            state.viewingBoard = false;
+            $('proj-slides-wrap').classList.remove('hidden');
+            $('proj-board-wrap').classList.add('hidden');
+            $('btn-proj-toggle-board').textContent = '查看個人探索白板';
+            $('proj-group-select').value = String(state.selectedGroupIdx);
+            switchTab('present');
           });
         });
 
-        container.querySelectorAll('.btn-draw').forEach(function (btn) {
+        box.querySelectorAll('.btn-unlock').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             var gid = btn.getAttribute('data-gid');
-            var isOverride = btn.getAttribute('data-has') === '1';
-            var reason = '';
-            if (isOverride) {
-              reason = window.prompt('請輸入更換報告者的原因：', '');
-              if (!reason) return;
-            }
+            var reason = window.prompt('請輸入手動解鎖原因：', '課堂時間考量手動解鎖');
+            if (reason === null) return;
             try {
-              var res = await ApiClient.post('teacherDrawPresenter', {
-                teacherToken: getToken(),
-                groupId: gid,
-                isOverride: isOverride,
-                reason: reason
-              });
-              showNotice('dash-notice', 'success', '抽選結果：由「' + res.displayName + '」擔任報告者！');
-              loadOverview();
+              await ApiClient.post('teacherManualUnlock', { teacherToken: getToken(), groupId: gid, reason: reason });
+              showDashNotice('success', '已手動解除該組討論鎖定。');
+              loadOverview(true);
             } catch (err) {
-              showNotice('dash-notice', 'error', err.message || '抽選失敗');
+              showDashNotice('error', err.message || '解鎖失敗');
             }
           });
         });
       }
 
+      // 事件綁定
       $('form-login').addEventListener('submit', async function (e) {
         e.preventDefault();
-        showNotice('login-notice', '', '');
         $('btn-login').disabled = true;
         try {
           var res = await ApiClient.post('teacherLogin', { password: $('teacher-pwd').value });
           setToken(res.teacherToken);
-          await loadOverview();
+          await loadOverview(false);
         } catch (err) {
-          showNotice('login-notice', 'error', err.message || '登入失敗');
+          $('login-notice').className = 'notice notice--error';
+          $('login-notice').textContent = err.message || '登入失敗';
+          $('login-notice').classList.remove('hidden');
         } finally {
           $('btn-login').disabled = false;
         }
       });
 
-      $('btn-refresh').addEventListener('click', loadOverview);
+      $('tab-progress').addEventListener('click', function () { switchTab('progress'); });
+      $('tab-present').addEventListener('click', function () { switchTab('present'); });
+      $('tab-manage').addEventListener('click', function () { switchTab('manage'); });
+      $('btn-refresh').addEventListener('click', function () { loadOverview(false); });
 
-      function csvCell(val) {
-        var s = String(val === undefined || val === null ? '' : val).replace(/"/g, '""');
-        return '"' + s + '"';
-      }
-
-      $('btn-export-csv').addEventListener('click', function () {
-        if (!latestOverview) return;
-        var rows = [[
-          '組別', '六位數加入碼', '案例影片', '討論視角', '報告者學號',
-          '小組共同主題', '關鍵發現', '具體照護行動',
-          '組員學號', '角色', '個人完成狀態', '個人探索主題', '個人探索摘要'
-        ]];
-        (latestOverview.groups || []).forEach(function (g, idx) {
-          var res = g.groupResult || {};
-          var presenter = (g.presenter && g.presenter.displayName) || '尚未抽選';
-          var members = g.members && g.members.length ? g.members : [{ displayName: '', isLeader: false, submitted: false, topic: '', summary: '' }];
-          members.forEach(function (m) {
-            rows.push([
-              '第 ' + (idx + 1) + ' 組',
-              g.joinCode,
-              g.videoTitle,
-              g.perspective,
-              presenter,
-              res.topic || '',
-              res.finding || '',
-              res.action || '',
-              m.displayName || '',
-              m.isLeader ? '組長' : '組員',
-              m.submitted ? '已完成' : '未提交',
-              m.topic || '',
-              m.summary || ''
-            ]);
-          });
-        });
-        var csvText = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-        var blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = '課堂學習成果報表_' + new Date().toISOString().slice(0, 10) + '.csv';
-        a.click();
-        URL.revokeObjectURL(url);
+      $('proj-group-select').addEventListener('change', function (e) {
+        state.selectedGroupIdx = Number(e.target.value);
+        state.slideIdx = 0;
+        renderPresentView();
       });
-
-      $('btn-export-report').addEventListener('click', function () {
-        if (!latestOverview) return;
-        var courseName = (latestOverview.config && latestOverview.config.courseName) || '《從理解疾病，到理解一個人》';
-        var dateStr = new Date().toLocaleDateString('zh-TW');
-        var html = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>' + escapeHtml(courseName) + ' 學習成果報表</title>' +
-          '<style>body{font-family:"Microsoft JhengHei","PingFang TC",sans-serif;color:#333;line-height:1.7;padding:32px;max-width:960px;margin:0 auto;}' +
-          'h1{margin-bottom:4px;} .meta{color:#666;margin-bottom:24px;} .group{border:1px solid #ddd;border-radius:10px;padding:20px;margin-bottom:24px;page-break-inside:avoid;}' +
-          '.group h2{margin-top:0;color:#b85a72;} .box{background:#faf6f0;padding:12px 16px;border-radius:8px;margin:10px 0;}' +
-          'table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;} th,td{border:1px solid #ddd;padding:8px 10px;text-align:left;vertical-align:top;} th{background:#f9e3e8;}' +
-          '@media print{.no-print{display:none;}}</style></head><body>' +
-          '<div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:10px 20px;font-size:16px;cursor:pointer;">列印或另存 PDF</button></div>' +
-          '<h1>' + escapeHtml(courseName) + '｜課堂學習成果報表</h1>' +
-          '<div class="meta">匯出日期：' + escapeHtml(dateStr) + '｜總組數：' + (latestOverview.groups || []).length + ' 組</div>';
-
-        (latestOverview.groups || []).forEach(function (g, idx) {
-          var res = g.groupResult || {};
-          var presenter = (g.presenter && g.presenter.displayName) || '尚未抽選';
-          html += '<div class="group">' +
-            '<h2>第 ' + (idx + 1) + ' 組（加入碼：' + escapeHtml(g.joinCode) + '）｜' + escapeHtml(g.videoTitle) + '｜' + escapeHtml(g.perspective) + '</h2>' +
-            '<p><strong>報告者學號：</strong>' + escapeHtml(presenter) + '　｜　<strong>個人探索完成：</strong>' + g.completedCount + ' / ' + g.totalMembers + ' 人</p>' +
-            '<div class="box">' +
-              '<p style="margin:4px 0;"><strong>小組共同主題：</strong>' + escapeHtml(res.topic || '（尚未提交）') + '</p>' +
-              '<p style="margin:4px 0;"><strong>關鍵發現：</strong><br>' + escapeHtml(res.finding || '（尚未提交）').replace(/\n/g, '<br>') + '</p>' +
-              '<p style="margin:4px 0;"><strong>具體照護行動：</strong><br>' + escapeHtml(res.action || '（尚未提交）').replace(/\n/g, '<br>') + '</p>' +
-            '</div>' +
-            '<table><thead><tr><th style="width:14%;">學號</th><th style="width:10%;">角色</th><th style="width:20%;">個人主題</th><th>個人探索摘要</th></tr></thead><tbody>';
-          (g.members || []).forEach(function (m) {
-            html += '<tr><td>' + escapeHtml(m.displayName) + '</td><td>' + (m.isLeader ? '組長' : '組員') + '</td><td>' + escapeHtml(m.topic || '（未提交）') + '</td><td>' + escapeHtml(m.summary || '').replace(/\n/g, '<br>') + '</td></tr>';
+      $('btn-prev-slide').addEventListener('click', function () {
+        if (state.slideIdx > 0) { state.slideIdx -= 1; renderCurrentSlide(); }
+      });
+      $('btn-next-slide').addEventListener('click', function () {
+        if (state.slideIdx < state.slides.length - 1) { state.slideIdx += 1; renderCurrentSlide(); }
+      });
+      $('btn-proj-toggle-board').addEventListener('click', function () {
+        state.viewingBoard = !state.viewingBoard;
+        $('proj-slides-wrap').classList.toggle('hidden', state.viewingBoard);
+        $('proj-board-wrap').classList.toggle('hidden', !state.viewingBoard);
+        $('btn-proj-toggle-board').textContent = state.viewingBoard ? '返回小組報告' : '查看個人探索白板';
+      });
+      $('btn-proj-draw').addEventListener('click', async function () {
+        var g = state.groups[state.selectedGroupIdx];
+        if (!g) return;
+        var isOverride = Boolean(g.presenter);
+        var reason = '';
+        if (isOverride) {
+          reason = window.prompt('已抽選報告者（' + g.presenter.displayName + '），若要更換請輸入原因：', '');
+          if (!reason) return;
+        }
+        try {
+          var res = await ApiClient.post('teacherDrawPresenter', {
+            teacherToken: getToken(),
+            groupId: g.groupId,
+            isOverride: isOverride,
+            reason: reason
           });
-          html += '</tbody></table></div>';
-        });
-        html += '</body></html>';
-
-        var win = window.open('', '_blank');
-        if (win) {
-          win.document.open();
-          win.document.write(html);
-          win.document.close();
-        } else {
-          window.alert('瀏覽器阻擋了彈出視窗，請允許彈出視窗後再點一次。');
+          window.alert('🎉 抽選結果：由「' + res.displayName + '」擔任本組報告者！');
+          await loadOverview(true);
+        } catch (err) {
+          window.alert('抽選失敗：' + (err.message || err));
         }
       });
 
-      if (getToken()) {
-        loadOverview();
-      }
+      $('btn-show-qr').addEventListener('click', function () {
+        $('qr-image').src = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(STUDENT_URL);
+        $('qr-url-text').textContent = STUDENT_URL;
+        $('qr-modal').classList.remove('hidden');
+      });
+      $('btn-close-qr').addEventListener('click', function () { $('qr-modal').classList.add('hidden'); });
+      $('qr-modal').addEventListener('click', function (e) { if (e.target === $('qr-modal')) $('qr-modal').classList.add('hidden'); });
+      $('btn-close-proj-modal').addEventListener('click', function () { $('proj-modal').classList.add('hidden'); });
+      $('proj-modal').addEventListener('click', function (e) { if (e.target === $('proj-modal')) $('proj-modal').classList.add('hidden'); });
+
+      if (getToken()) loadOverview(false);
     })();
   </script>
 </body>
